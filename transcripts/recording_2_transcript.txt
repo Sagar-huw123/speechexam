@@ -1,0 +1,2 @@
+Transcription Method: Demo
+Transcript: This is a sample transcript for demonstration purposes. Please ensure you have whisper or speech_recognition properly installed for real transcription.

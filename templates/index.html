@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Speech Analytics Exam Tool</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .card {
+            border: none;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 20px;
+            transition: transform 0.3s;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+        }
+        .card-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 15px 15px 0 0 !important;
+            padding: 15px 20px;
+        }
+        .upload-area {
+            border: 3px dashed #667eea;
+            border-radius: 10px;
+            padding: 40px;
+            text-align: center;
+            background: rgba(255,255,255,0.1);
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .upload-area:hover {
+            background: rgba(255,255,255,0.2);
+            border-color: #764ba2;
+        }
+        .result-section {
+            display: none;
+        }
+        .sentiment-badge {
+            font-size: 1.2em;
+            padding: 10px 20px;
+            border-radius: 50px;
+        }
+        .positive {
+            background-color: #28a745;
+            color: white;
+        }
+        .negative {
+            background-color: #dc3545;
+            color: white;
+        }
+        .neutral {
+            background-color: #6c757d;
+            color: white;
+        }
+        .feature-value {
+            font-family: monospace;
+            background: #f8f9fa;
+            padding: 5px 10px;
+            border-radius: 5px;
+            border-left: 4px solid #667eea;
+        }
+        .plot-container {
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 10px 0;
+        }
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 30px;
+        }
+        .transcript-box {
+            max-height: 200px;
+            overflow-y: auto;
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            border: 1px solid #dee2e6;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header text-center">
+                        <h1 class="mb-0"><i class="fas fa-microphone-alt me-2"></i>Speech Analytics Exam Tool</h1>
+                        <p class="mb-0 mt-2">Analyze audio files for emotional sentiment using audio features and text analysis</p>
+                    </div>
+                    <div class="card-body">
+                        <!-- Upload Section -->
+                        <div class="upload-section">
+                            <div class="upload-area" id="uploadArea">
+                                <i class="fas fa-cloud-upload-alt fa-3x mb-3 text-primary"></i>
+                                <h4>Drop your audio file here or click to browse</h4>
+                                <p class="text-muted">Supported formats: WAV, MP3, M4A, FLAC (Max 16MB)</p>
+                                <input type="file" id="audioFile" accept=".wav,.mp3,.m4a,.flac" style="display: none;">
+                                <button class="btn btn-primary mt-3" onclick="document.getElementById('audioFile').click()">
+                                    <i class="fas fa-folder-open me-2"></i>Browse Files
+                                </button>
+                            </div>
+                            <div class="loading" id="loading">
+                                <div class="spinner-border text-primary" role="status">
+                                    <span class="visually-hidden">Loading...</span>
+                                </div>
+                                <p class="mt-3">Analyzing audio file... This may take a moment.</p>
+                            </div>
+                        </div>
+
+                        <!-- Results Section -->
+                        <div class="result-section" id="resultSection">
+                            <!-- File Info -->
+                            <div class="card mt-4">
+                                <div class="card-header">
+                                    <h5 class="mb-0"><i class="fas fa-info-circle me-2"></i>1. Audio Loading & Inspection</h5>
+                                </div>
+                                <div class="card-body">
+                                    <div class="row">
+                                        <div class="col-md-4">
+                                            <p><strong>Filename:</strong> <span id="filename"></span></p>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <p><strong>Sample Rate:</strong> <span id="sampleRate" class="feature-value"></span> Hz</p>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <p><strong>Duration:</strong> <span id="duration" class="feature-value"></span> seconds</p>
+                                        </div>
+                                        <div class="col-md-12">
+                                            <p><strong>Waveform Shape:</strong> <span id="waveformShape" class="feature-value"></span></p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Audio Visualization -->
+                            <div class="card">
+                                <div class="card-header">
+                                    <h5 class="mb-0"><i class="fas fa-chart-line me-2"></i>2. Audio Visualization</h5>
+                                </div>
+                                <div class="card-body">
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <div class="plot-container">
+                                                <h6>Waveform Plot</h6>
+                                                <img id="waveformPlot" src="" alt="Waveform" class="img-fluid">
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="plot-container">
+                                                <h6>Spectrogram (STFT)</h6>
+                                                <img id="spectrogramPlot" src="" alt="Spectrogram" class="img-fluid">
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Audio Feature Extraction -->
+                            <div class="card">
+                                <div class="card-header">
+                                    <h5 class="mb-0"><i class="fas fa-cogs me-2"></i>3. Audio Feature Extraction</h5>
+                                </div>
+                                <div class="card-body">
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <p><strong>RMSE (mean):</strong> <span id="rmse" class="feature-value"></span></p>
+                                            <p><strong>Zero-Crossing Rate (mean):</strong> <span id="zcr" class="feature-value"></span></p>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <p><strong>Spectral Centroid (mean):</strong> <span id="spectralCentroid" class="feature-value"></span></p>
+                                            <p><strong>MFCCs (mean of first 13):</strong></p>
+                                            <div id="mfccs" class="feature-value"></div>
+                                        </div>
+                                        <div class="col-12 mt-3">
+                                            <div class="alert alert-info">
+                                                <strong><i class="fas fa-lightbulb me-2"></i>Tone Interpretation:</strong>
+                                                <span id="toneInterpretation"></span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Transcription & Text Sentiment -->
+                            <div class="card">
+                                <div class="card-header">
+                                    <h5 class="mb-0"><i class="fas fa-comment-alt me-2"></i>4. Transcription & Text Sentiment</h5>
+                                </div>
+                                <div class="card-body">
+                                    <h6>Transcription:</h6>
+                                    <div class="transcript-box mb-3" id="transcript"></div>
+                                    <div class="row">
+                                        <div class="col-md-3">
+                                            <p><strong>Positive:</strong> <span id="posScore" class="feature-value"></span></p>
+                                        </div>
+                                        <div class="col-md-3">
+                                            <p><strong>Negative:</strong> <span id="negScore" class="feature-value"></span></p>
+                                        </div>
+                                        <div class="col-md-3">
+                                            <p><strong>Neutral:</strong> <span id="neuScore" class="feature-value"></span></p>
+                                        </div>
+                                        <div class="col-md-3">
+                                            <p><strong>Compound:</strong> <span id="compoundScore" class="feature-value"></span></p>
+                                        </div>
+                                    </div>
+                                    <div class="mt-3">
+                                        <strong>Text Sentiment Label:</strong>
+                                        <span id="textSentimentLabel" class="sentiment-badge"></span>
+                                        <a href="#" id="downloadTranscript" class="btn btn-sm btn-outline-primary ms-3">
+                                            <i class="fas fa-download me-1"></i>Download Transcript
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Final Sentiment Classification -->
+                            <div class="card">
+                                <div class="card-header">
+                                    <h5 class="mb-0"><i class="fas fa-clipboard-check me-2"></i>5. Final Sentiment Classification</h5>
+                                </div>
+                                <div class="card-body text-center">
+                                    <h4>Overall Sentiment</h4>
+                                    <div id="finalSentimentLabel" class="sentiment-badge d-inline-block mb-4"></div>
+                                    <div class="alert alert-secondary">
+                                        <strong><i class="fas fa-comment me-2"></i>Justification:</strong>
+                                        <p id="justification" class="mb-0 mt-2"></p>
+                                    </div>
+                                    <div class="row mt-4">
+                                        <div class="col-md-6">
+                                            <div class="alert alert-light">
+                                                <strong>Audio Analysis:</strong> <span id="audioSentiment"></span>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="alert alert-light">
+                                                <strong>Text Analysis:</strong> <span id="textSentiment"></span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Analysis Complete -->
+                            <div class="card mt-4">
+                                <div class="card-body text-center bg-light">
+                                    <h5><i class="fas fa-check-circle text-success me-2"></i>Analysis Complete</h5>
+                                    <p class="mb-0">All examination questions have been answered. You can analyze another file.</p>
+                                    <button class="btn btn-primary mt-3" onclick="resetAnalysis()">
+                                        <i class="fas fa-redo me-2"></i>Analyze Another File
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        document.getElementById('audioFile').addEventListener('change', function(e) {
+            if (this.files.length > 0) {
+                uploadFile(this.files[0]);
+            }
+        });
+
+        const uploadArea = document.getElementById('uploadArea');
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.style.borderColor = '#764ba2';
+            uploadArea.style.background = 'rgba(255,255,255,0.2)';
+        });
+
+        uploadArea.addEventListener('dragleave', (e) => {
+            e.preventDefault();
+            uploadArea.style.borderColor = '#667eea';
+            uploadArea.style.background = 'rgba(255,255,255,0.1)';
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.style.borderColor = '#667eea';
+            uploadArea.style.background = 'rgba(255,255,255,0.1)';
+
+            if (e.dataTransfer.files.length > 0) {
+                uploadFile(e.dataTransfer.files[0]);
+            }
+        });
+
+        function uploadFile(file) {
+            if (!file.type.includes('audio/') && !file.name.match(/\.(wav|mp3|m4a|flac)$/i)) {
+                alert('Please upload an audio file (WAV, MP3, M4A, or FLAC)');
+                return;
+            }
+
+            if (file.size > 16 * 1024 * 1024) {
+                alert('File size must be less than 16MB');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('audio_file', file);
+
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('uploadArea').style.display = 'none';
+
+            fetch('/upload', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                document.getElementById('loading').style.display = 'none';
+
+                if (data.error) {
+                    alert('Error: ' + data.error);
+                    resetUploadArea();
+                    return;
+                }
+
+                displayResults(data);
+            })
+            .catch(error => {
+                document.getElementById('loading').style.display = 'none';
+                alert('Upload failed: ' + error);
+                resetUploadArea();
+            });
+        }
+
+        function displayResults(data) {
+            // File info
+            document.getElementById('filename').textContent = data.filename;
+            document.getElementById('sampleRate').textContent = data.inspection.sample_rate;
+            document.getElementById('duration').textContent = data.inspection.duration;
+            document.getElementById('waveformShape').textContent = data.inspection.waveform_shape;
+
+            // Plots
+            document.getElementById('waveformPlot').src = data.waveform_plot + '?t=' + new Date().getTime();
+            document.getElementById('spectrogramPlot').src = data.spectrogram_plot + '?t=' + new Date().getTime();
+
+            // Features
+            document.getElementById('rmse').textContent = data.features.rmse_mean;
+            document.getElementById('zcr').textContent = data.features.zcr_mean;
+            document.getElementById('spectralCentroid').textContent = data.features.spectral_centroid_mean;
+
+            // MFCCs
+            const mfccsHtml = data.features.mfccs_mean.slice(0, 13).map((m, i) =>
+                `<span class="badge bg-secondary me-1 mb-1">MFCC${i}: ${m}</span>`
+            ).join('');
+            document.getElementById('mfccs').innerHTML = mfccsHtml;
+
+            // Tone interpretation
+            document.getElementById('toneInterpretation').textContent = data.features.tone_interpretation;
+
+            // Transcription
+            document.getElementById('transcript').textContent = data.transcript || 'No speech detected';
+
+            // Text sentiment
+            document.getElementById('posScore').textContent = data.text_sentiment.pos;
+            document.getElementById('negScore').textContent = data.text_sentiment.neg;
+            document.getElementById('neuScore').textContent = data.text_sentiment.neu;
+            document.getElementById('compoundScore').textContent = data.text_sentiment.compound;
+
+            const textSentimentLabel = document.getElementById('textSentimentLabel');
+            textSentimentLabel.textContent = data.text_sentiment.label;
+            textSentimentLabel.className = 'sentiment-badge ' + data.text_sentiment.label.toLowerCase();
+
+            // Download transcript link
+            if (data.transcript_path) {
+                document.getElementById('downloadTranscript').href = '/download_transcript/' + data.filename;
+            }
+
+            // Final sentiment
+            const finalLabel = document.getElementById('finalSentimentLabel');
+            finalLabel.textContent = data.final_sentiment.final_label;
+            finalLabel.className = 'sentiment-badge ' + data.final_sentiment.final_label.toLowerCase();
+
+            document.getElementById('justification').textContent = data.final_sentiment.justification;
+            document.getElementById('audioSentiment').textContent = data.final_sentiment.audio_sentiment;
+            document.getElementById('textSentiment').textContent = data.final_sentiment.text_sentiment;
+
+            // Show results
+            document.getElementById('resultSection').style.display = 'block';
+        }
+
+        function resetUploadArea() {
+            document.getElementById('uploadArea').style.display = 'block';
+            document.getElementById('audioFile').value = '';
+        }
+
+        function resetAnalysis() {
+            document.getElementById('resultSection').style.display = 'none';
+            resetUploadArea();
+        }
+    </script>
+</body>
+</html>

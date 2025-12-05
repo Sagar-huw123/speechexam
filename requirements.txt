@@ -1,0 +1,13 @@
+streamlit
+librosa
+numpy
+matplotlib
+nltk
+soundfile
+scipy
+scikit-learn
+pydub
+SpeechRecognition
+openai-whisper
+torch
+torchaudio
